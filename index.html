@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Run & Chase Game</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Asset Upload Panel -->
+    <div class="upload-panel" id="uploadPanel">
+        <div class="upload-container">
+            <h1 class="upload-title">RUN & CHASE</h1>
+            <p class="upload-subtitle">Upload your game assets to start</p>
+            
+            <div class="upload-form">
+                <!-- Runner Image -->
+                <div class="upload-group">
+                    <label for="runnerInput" class="upload-label">
+                        <span class="upload-icon">🏃</span>
+                        <span class="upload-text">Runner Image</span>
+                    </label>
+                    <input type="file" id="runnerInput" accept="image/*" class="file-input">
+                    <span class="upload-status" id="runnerStatus">Not selected</span>
+                </div>
+
+                <!-- Chaser Image -->
+                <div class="upload-group">
+                    <label for="chaserInput" class="upload-label">
+                        <span class="upload-icon">👹</span>
+                        <span class="upload-text">Chaser Image</span>
+                    </label>
+                    <input type="file" id="chaserInput" accept="image/*" class="file-input">
+                    <span class="upload-status" id="chaserStatus">Not selected</span>
+                </div>
+
+                <!-- Obstacle Images -->
+                <div class="upload-group">
+                    <label for="obstacleInput" class="upload-label">
+                        <span class="upload-icon">🧱</span>
+                        <span class="upload-text">Obstacle Images (Multiple)</span>
+                    </label>
+                    <input type="file" id="obstacleInput" accept="image/*" multiple class="file-input">
+                    <span class="upload-status" id="obstacleStatus">Not selected</span>
+                </div>
+
+                <!-- Hit Sound -->
+                <div class="upload-group">
+                    <label for="soundInput" class="upload-label">
+                        <span class="upload-icon">🔊</span>
+                        <span class="upload-text">Hit Sound</span>
+                    </label>
+                    <input type="file" id="soundInput" accept="audio/*" class="file-input">
+                    <span class="upload-status" id="soundStatus">Not selected</span>
+                </div>
+            </div>
+
+            <button id="startButton" class="start-button" disabled>
+                <span class="button-text">START GAME</span>
+                <span class="button-glow"></span>
+            </button>
+
+            <p class="upload-hint">All fields are optional. Use defaults if you prefer!</p>
+        </div>
+    </div>
+
+    <!-- Game Container -->
+    <div class="game-wrapper" id="gameWrapper" style="display: none;">
+        <!-- HUD -->
+        <div class="hud">
+            <div class="hud-score">
+                <span class="score-label">SCORE</span>
+                <span class="score-value" id="scoreValue">0</span>
+            </div>
+            <div class="hud-center">
+                <button class="hud-button pause-button" id="pauseButton" title="Pause Game">
+                    <span class="pause-icon">⏸</span>
+                </button>
+            </div>
+            <div class="hud-high-score">
+                <span class="score-label">HIGH SCORE</span>
+                <span class="score-value" id="highScoreValue">0</span>
+            </div>
+        </div>
+
+        <!-- Game Canvas -->
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- Game Over Modal -->
+        <div class="modal" id="gameOverModal" style="display: none;">
+            <div class="modal-content">
+                <h2 class="modal-title">GAME OVER</h2>
+                <div class="modal-stats">
+                    <div class="stat-item">
+                        <span class="stat-label">Final Score</span>
+                        <span class="stat-value" id="finalScore">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">High Score</span>
+                        <span class="stat-value" id="finalHighScore">0</span>
+                    </div>
+                </div>
+                <div class="modal-buttons">
+                    <button class="modal-button restart-button" id="restartButton">Restart Game</button>
+                    <button class="modal-button menu-button" id="menuButton">Back to Menu</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pause Modal -->
+        <div class="modal" id="pauseModal" style="display: none;">
+            <div class="modal-content modal-small">
+                <h2 class="modal-title">PAUSED</h2>
+                <p class="pause-text">Press SPACE or tap the pause button to resume</p>
+                <button class="modal-button" id="resumeButton" style="margin-top: 20px;">Resume</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="main.js"></script>
+</body>
+</html>
