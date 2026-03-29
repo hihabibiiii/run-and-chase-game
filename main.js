@@ -48,6 +48,8 @@ class GameEngine {
     this.runner = null;
     this.chaser = null;
     this.obstacles = [];
+    this.coin = null;
+    this.coinImage = null;
     this.spawnRate = CONFIG.OBSTACLE_SPAWN_RATE;
     this.lastObstacleX = CONFIG.CANVAS_WIDTH;
     this.nextGap = this.getRandomGap();
@@ -56,6 +58,7 @@ class GameEngine {
       chaserImage: null,
       obstacleImages: [],
       hitSound: null,
+      jumpSound: null,
     };
 
     this.inputState = {
@@ -182,6 +185,15 @@ class GameEngine {
         console.log("Obstacle images loading...");
       }
 
+      if (assetData.coinImage) {
+        promises.push(
+          this.loadImage(assetData.coinImage).then((img) => {
+            this.coinImage = img;
+            console.log("Coin image loaded");
+          }),
+        );
+      }
+
       // Load hit sound
       if (assetData.hitSound) {
         try {
@@ -192,6 +204,18 @@ class GameEngine {
           console.log("Hit sound loaded");
         } catch (e) {
           console.warn("Could not load sound:", e);
+        }
+      }
+
+      if (assetData.jumpSound) {
+        try {
+          this.assets.jumpSound = new Audio(
+            URL.createObjectURL(assetData.jumpSound),
+          );
+          this.assets.jumpSound.volume = 0.5;
+          console.log("Jump sound loaded");
+        } catch (e) {
+          console.warn("Could not load jump sound:", e);
         }
       }
 
@@ -301,6 +325,7 @@ class GameEngine {
     this.chaser = new Chaser(50, CONFIG.GROUND_Y, this.assets.chaserImage);
 
     this.obstacles = [];
+    this.coin = null;
     this.spawnRate = CONFIG.OBSTACLE_SPAWN_RATE;
     this.score = 0;
     // 🔥 VERY IMPORTANT RESET
@@ -309,6 +334,7 @@ class GameEngine {
 
     // first obstacle force spawn
     this.spawnObstacle();
+    this.spawnCoin();
     this.elapsedTime = 0;
     this.gameStartTime = performance.now();
 
@@ -397,6 +423,21 @@ class GameEngine {
       }
     }
 
+    if (this.coin) {
+      this.coin.update();
+
+      if (this.coin.x + this.coin.width < 0) {
+        this.spawnCoin();
+      }
+
+      if (!this.coin.collected && this.isColliding(this.runner, this.coin)) {
+        this.coin.collected = true;
+        this.score += 20;
+        console.log("💰 Coin collected!");
+        this.spawnCoin();
+      }
+    }
+
     // Increase difficulty over time
     this.increaseDifficulty();
 
@@ -426,6 +467,9 @@ class GameEngine {
     if (this.runner) this.runner.draw(this.ctx);
     if (this.chaser) this.chaser.draw(this.ctx);
     this.obstacles.forEach((obstacle) => obstacle.draw(this.ctx));
+    if (this.coin && !this.coin.collected) {
+      this.coin.draw(this.ctx);
+    }
 
     // Draw score if game over
     if (gameOver) {
@@ -451,6 +495,23 @@ class GameEngine {
       randomImage,
     );
     this.obstacles.push(obstacle);
+  }
+
+  spawnCoin() {
+    const x = CONFIG.CANVAS_WIDTH + 200;
+    const y = CONFIG.GROUND_Y - 150;
+
+    this.coin = new Coin(
+      x,
+      y,
+      this.coinImage ||
+        this.createCanvasImage(40, 40, (ctx) => {
+          ctx.fillStyle = "gold";
+          ctx.beginPath();
+          ctx.arc(20, 20, 20, 0, Math.PI * 2);
+          ctx.fill();
+        }),
+    );
   }
 
   increaseDifficulty() {
@@ -582,13 +643,17 @@ class GameEngine {
   resetUploadPanel() {
     document.getElementById("runnerInput").value = "";
     document.getElementById("chaserInput").value = "";
+    document.getElementById("coinInput").value = "";
     document.getElementById("obstacleInput").value = "";
     document.getElementById("soundInput").value = "";
+    document.getElementById("jumpSoundInput").value = "";
 
     document.getElementById("runnerStatus").textContent = "Not selected";
     document.getElementById("chaserStatus").textContent = "Not selected";
+    document.getElementById("coinStatus").textContent = "Not selected";
     document.getElementById("obstacleStatus").textContent = "Not selected";
     document.getElementById("soundStatus").textContent = "Not selected";
+    document.getElementById("jumpSoundStatus").textContent = "Not selected";
 
     document.querySelectorAll(".upload-status").forEach((el) => {
       el.classList.remove("selected", "error");
@@ -635,6 +700,9 @@ class GameEngine {
     if (this.runner) this.runner.draw(this.ctx);
     if (this.chaser) this.chaser.draw(this.ctx);
     this.obstacles.forEach((obstacle) => obstacle.draw(this.ctx));
+    if (this.coin && !this.coin.collected) {
+      this.coin.draw(this.ctx);
+    }
 
     // Draw score if game over
     if (gameOver) {
@@ -806,6 +874,15 @@ class Runner extends GameEntity {
     if (!this.isJumping && this.y >= CONFIG.GROUND_Y) {
       this.velocityY = CONFIG.JUMP_STRENGTH;
       this.isJumping = true;
+
+      // Play jump sound only on valid jump trigger.
+      if (window.gameEngine?.assets?.jumpSound) {
+        try {
+          const sound = window.gameEngine.assets.jumpSound;
+          sound.currentTime = 0;
+          sound.play().catch(() => {});
+        } catch (e) {}
+      }
     }
   }
 
@@ -887,6 +964,17 @@ class Obstacle extends GameEntity {
   }
 }
 
+class Coin extends GameEntity {
+  constructor(x, y, image) {
+    super(x, y, 40, 40, image);
+    this.collected = false;
+  }
+
+  update() {
+    this.x -= CONFIG.OBSTACLE_SPEED || 5;
+  }
+}
+
 // ==================== UI CONTROLS ====================
 class UIController {
   constructor(engine) {
@@ -913,6 +1001,15 @@ class UIController {
       }
     });
 
+    document.getElementById("coinInput").addEventListener("change", (e) => {
+      if (e.target.files.length > 0) {
+        document.getElementById("coinStatus").textContent =
+          e.target.files[0].name;
+        document.getElementById("coinStatus").classList.add("selected");
+        this.updateStartButton();
+      }
+    });
+
     document.getElementById("obstacleInput").addEventListener("change", (e) => {
       if (e.target.files.length > 0) {
         document.getElementById("obstacleStatus").textContent =
@@ -932,6 +1029,19 @@ class UIController {
     });
 
     document
+      .getElementById("jumpSoundInput")
+      .addEventListener("change", (e) => {
+        if (e.target.files.length > 0) {
+          document.getElementById("jumpSoundStatus").textContent =
+            e.target.files[0].name;
+          document
+            .getElementById("jumpSoundStatus")
+            .classList.add("selected");
+          this.updateStartButton();
+        }
+      });
+
+    document
       .getElementById("startButton")
       .addEventListener("click", () => this.startGame());
   }
@@ -945,9 +1055,12 @@ class UIController {
     const assetData = {
       runnerImage: document.getElementById("runnerInput").files[0] || null,
       chaserImage: document.getElementById("chaserInput").files[0] || null,
+      coinImage: document.getElementById("coinInput").files[0] || null,
       obstacleImages:
         Array.from(document.getElementById("obstacleInput").files) || [],
       hitSound: document.getElementById("soundInput").files[0] || null,
+      jumpSound:
+        document.getElementById("jumpSoundInput").files[0] || null,
     };
 
     console.log("Starting game with assets:", assetData);
@@ -975,6 +1088,7 @@ document.addEventListener("DOMContentLoaded", () => {
   console.log("=== DOM CONTENT LOADED ===");
 
   const engine = new GameEngine();
+  window.gameEngine = engine;
   const ui = new UIController(engine);
 
   // Load high score on startup
